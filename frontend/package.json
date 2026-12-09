@@ -9,6 +9,12 @@
     "react-scripts": "5.0.1",
     "react-toastify": "^11.1.0"
   },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.3"
+  },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
