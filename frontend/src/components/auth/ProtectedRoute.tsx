@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { ROUTES } from "../../routes/routes";
+import { AppShell } from "../layout/AppShell";
 import { PageLayout } from "../layout/PageLayout";
 import { LoadingState } from "../ui/LoadingState";
 
@@ -27,5 +28,5 @@ export function ProtectedRoute({
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
 
-  return children;
+  return <AppShell userEmail={user.email}>{children}</AppShell>;
 }
