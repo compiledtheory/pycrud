@@ -177,3 +177,81 @@ def test_complete_order_requires_login(client):
         headers={"Idempotency-Key": "unauth-key"},
     )
     assert resp.status_code == 401
+
+
+def test_cancel_order_transitions_pending_and_blocks_terminal_states(client, db_session):
+    order, _ = _create_pending_order(
+        client, db_session, email="basket-cancel@example.com"
+    )
+
+    cancelled = client.post(f"/api/v1/orders/{order['id']}/cancel")
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["status"] == "CANCELLED"
+
+    # Ponowne anulowanie i zakończenie anulowanego zamówienia są zablokowane
+    cancel_again = client.post(f"/api/v1/orders/{order['id']}/cancel")
+    assert cancel_again.status_code == 422
+
+    complete_cancelled = client.post(
+        f"/api/v1/orders/{order['id']}/complete",
+        headers={"Idempotency-Key": f"complete-cancelled-{order['id']}"},
+    )
+    assert complete_cancelled.status_code == 422
+
+
+def test_dashboard_summary_aggregates_order_statuses(client, db_session):
+    email = "basket-dashboard@example.com"
+    _register_and_login(client, email)
+
+    empty_summary = client.get("/api/v1/orders/dashboard/summary")
+    assert empty_summary.status_code == 200
+    assert empty_summary.json() == {
+        "total_orders": 0,
+        "pending_orders": 0,
+        "completed_orders": 0,
+        "cancelled_orders": 0,
+        "last_order": None,
+        "recent_orders": [],
+    }
+
+    product = db_session.scalar(select(ProductORM).order_by(ProductORM.id))
+    assert product is not None
+
+    def make_order():
+        add_resp = client.post(
+            "/api/v1/cart/items",
+            json={"product_id": product.id, "quantity": 1},
+        )
+        assert add_resp.status_code == 201
+        checkout_resp = client.post("/api/v1/cart/checkout")
+        assert checkout_resp.status_code == 201
+        return checkout_resp.json()
+
+    order_completed = make_order()
+    assert (
+        client.post(
+            f"/api/v1/orders/{order_completed['id']}/complete",
+            headers={"Idempotency-Key": f"dash-complete-{order_completed['id']}"},
+        ).status_code
+        == 200
+    )
+
+    order_cancelled = make_order()
+    assert (
+        client.post(f"/api/v1/orders/{order_cancelled['id']}/cancel").status_code
+        == 200
+    )
+
+    order_pending = make_order()
+
+    summary_resp = client.get("/api/v1/orders/dashboard/summary")
+    assert summary_resp.status_code == 200, summary_resp.text
+    summary = summary_resp.json()
+
+    assert summary["total_orders"] == 3
+    assert summary["pending_orders"] == 1
+    assert summary["completed_orders"] == 1
+    assert summary["cancelled_orders"] == 1
+    assert summary["last_order"]["id"] == order_pending["id"]
+    assert len(summary["recent_orders"]) == 3
+

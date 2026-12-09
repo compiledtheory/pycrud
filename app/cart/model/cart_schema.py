@@ -61,3 +61,12 @@ class OrderResponse(BaseModel):
     total_price: Decimal
     created_at: datetime
     items: list[OrderItemResponse]
+
+
+class DashboardSummaryResponse(BaseModel):
+    total_orders: int
+    pending_orders: int
+    completed_orders: int
+    cancelled_orders: int
+    last_order: OrderResponse | None
+    recent_orders: list[OrderResponse]

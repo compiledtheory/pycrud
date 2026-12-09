@@ -6,9 +6,12 @@ from app.cart.model.cart_schema import (
     CartItemCreate,
     CartItemQuantityUpdate,
     CartResponse,
+    DashboardSummaryResponse,
     OrderResponse,
 )
-from app.cart.service import cart_query_service, cart_service
+from app.cart.service import cart_query_service, cart_service, dashboard_query_service
+from app.cart.service.cancel_order_command import CancelOrderCommand
+from app.cart.service.cancel_order_handler import handle_cancel_order
 from app.cart.service.cart_errors import (
     CartNotFoundError,
     CartValidationError,
@@ -131,6 +134,14 @@ def list_orders_endpoint(
     return cart_query_service.list_orders(db, user.id)
 
 
+@router.get("/orders/dashboard/summary", response_model=DashboardSummaryResponse)
+def get_dashboard_summary_endpoint(
+    user: UserORM = Depends(get_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    return dashboard_query_service.get_dashboard_summary(db, user.id)
+
+
 @router.get("/orders/{order_id}", response_model=OrderResponse)
 def get_order_endpoint(
     order_id: int,
@@ -166,5 +177,26 @@ def complete_order_endpoint(
     )
     try:
         return handle_complete_order(db, command)
+    except (CartNotFoundError, CartValidationError) as exc:
+        _raise_cart_error(exc)
+
+
+@router.post(
+    "/orders/{order_id}/cancel",
+    response_model=OrderResponse,
+    status_code=status.HTTP_200_OK,
+)
+def cancel_order_endpoint(
+    order_id: int = Path(..., gt=0),
+    user: UserORM = Depends(get_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    command = CancelOrderCommand(
+        user_id=user.id,
+        order_id=order_id,
+        reason="Zamówienie anulowane przez użytkownika.",
+    )
+    try:
+        return handle_cancel_order(db, command)
     except (CartNotFoundError, CartValidationError) as exc:
         _raise_cart_error(exc)
