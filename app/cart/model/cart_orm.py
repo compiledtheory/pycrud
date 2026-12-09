@@ -13,6 +13,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.REST.data.database import Base
+from app.cart.model.cart_status import CartStatus
 from app.identity.model.user_orm import UserORM
 from app.REST.model.products.product_orm import ProductORM
 
@@ -72,7 +73,9 @@ class CartBatchORM(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     cart_number: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    status: Mapped[str] = mapped_column(String, nullable=False, default="PENDING")
+    status: Mapped[str] = mapped_column(
+        String, nullable=False, default=CartStatus.PENDING.value
+    )
     items_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     total_price: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(

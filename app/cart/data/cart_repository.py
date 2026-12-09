@@ -12,6 +12,7 @@ from app.cart.model.cart_orm import (
     CartItemORM,
 )
 from app.cart.model.cart_schema import OrderLineSnapshot
+from app.cart.model.cart_status import CartStatus
 
 
 def get_draft_by_user(
@@ -139,7 +140,7 @@ def create_order(
     order = CartBatchORM(
         user_id=user_id,
         cart_number=order_number,
-        status="PENDING",
+        status=CartStatus.PENDING.value,
         items_count=items_count,
         total_price=total_price,
     )
