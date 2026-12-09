@@ -13,6 +13,7 @@ from app.cart.model.cart_orm import (
 )
 from app.cart.model.cart_schema import OrderLineSnapshot
 from app.cart.model.cart_status import CartStatus
+from app.cart.model.processed_command_orm import ProcessedCommandORM
 
 
 def get_draft_by_user(
@@ -175,11 +176,62 @@ def list_orders_for_user(db: Session, user_id: int) -> list[CartBatchORM]:
 
 
 def get_order_for_user(
-    db: Session, order_id: int, user_id: int
+    db: Session, order_id: int, user_id: int, *, for_update: bool = False
 ) -> CartBatchORM | None:
     statement = (
         select(CartBatchORM)
         .where(CartBatchORM.id == order_id, CartBatchORM.user_id == user_id)
         .options(selectinload(CartBatchORM.items))
     )
+    if for_update:
+        statement = statement.with_for_update()
     return db.scalar(statement)
+
+
+def save_order(db: Session, order: CartBatchORM) -> CartBatchORM:
+    db.add(order)
+    db.flush()
+    return order
+
+
+def get_processed_command(
+    db: Session,
+    command_name: str,
+    idempotency_key: str,
+) -> ProcessedCommandORM | None:
+    statement = select(ProcessedCommandORM).where(
+        ProcessedCommandORM.command_name == command_name,
+        ProcessedCommandORM.idempotency_key == idempotency_key,
+    )
+    return db.scalar(statement)
+
+
+def is_command_already_processed(
+    db: Session,
+    command_name: str,
+    idempotency_key: str,
+) -> bool:
+    return (
+        get_processed_command(
+            db=db,
+            command_name=command_name,
+            idempotency_key=idempotency_key,
+        )
+        is not None
+    )
+
+
+def add_processed_command(
+    db: Session,
+    command_name: str,
+    idempotency_key: str,
+    user_id: int,
+) -> ProcessedCommandORM:
+    processed_command = ProcessedCommandORM(
+        command_name=command_name,
+        idempotency_key=idempotency_key,
+        user_id=user_id,
+    )
+    db.add(processed_command)
+    db.flush()
+    return processed_command

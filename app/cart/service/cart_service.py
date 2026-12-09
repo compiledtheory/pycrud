@@ -6,8 +6,6 @@ from app.cart.data import cart_repository
 from app.cart.model.cart_schema import (
     CartItemResponse,
     CartResponse,
-    OrderItemResponse,
-    OrderResponse,
 )
 from app.cart.service.cart_errors import (
     CartNotFoundError,
@@ -45,29 +43,6 @@ def _build_cart_response(draft) -> CartResponse:
         total_price=total,
         created_at=draft.created_at,
         updated_at=draft.updated_at,
-    )
-
-
-def _build_order_response(order) -> OrderResponse:
-    return OrderResponse(
-        id=order.id,
-        order_number=order.cart_number,
-        status=order.status,
-        items_count=order.items_count,
-        total_price=Decimal(str(order.total_price)),
-        created_at=order.created_at,
-        items=[
-            OrderItemResponse(
-                id=item.id,
-                product_id=item.item_id,
-                name=item.item_name,
-                category_id=item.item_category,
-                unit_price=Decimal(str(item.item_price)),
-                quantity=item.quantity,
-                subtotal=Decimal(str(item.item_price)) * item.quantity,
-            )
-            for item in order.items
-        ],
     )
 
 
@@ -152,17 +127,3 @@ def remove_item(db: Session, user_id: int, cart_item_id: int) -> CartResponse:
     except Exception:
         db.rollback()
         raise
-
-
-def list_orders(db: Session, user_id: int) -> list[OrderResponse]:
-    return [
-        _build_order_response(order)
-        for order in cart_repository.list_orders_for_user(db, user_id)
-    ]
-
-
-def get_order(db: Session, user_id: int, order_id: int) -> OrderResponse:
-    order = cart_repository.get_order_for_user(db, order_id, user_id)
-    if order is None:
-        raise CartNotFoundError("Zamówienie nie zostało znalezione.")
-    return _build_order_response(order)

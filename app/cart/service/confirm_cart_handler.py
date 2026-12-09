@@ -11,7 +11,7 @@ from app.cart.service.cart_errors import (
     InsufficientStockError,
     ProductNotFoundError,
 )
-from app.cart.service.cart_service import _build_order_response
+from app.cart.service.cart_query_service import build_order_response
 from app.cart.service.confirm_cart_command import ConfirmCartCommand
 from app.REST.model.products.product_orm import ProductORM
 
@@ -26,7 +26,7 @@ def handle_confirm_cart(db: Session, command: ConfirmCartCommand) -> OrderRespon
             db, command.user_id, lines, total_price, items_count
         )
         cart_repository.delete_draft(db, draft)
-        response = _build_order_response(order)
+        response = build_order_response(order)
         db.commit()
         return response
     except Exception:

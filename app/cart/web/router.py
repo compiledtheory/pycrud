@@ -8,7 +8,7 @@ from app.cart.model.cart_schema import (
     CartResponse,
     OrderResponse,
 )
-from app.cart.service import cart_service
+from app.cart.service import cart_query_service, cart_service
 from app.cart.service.cart_errors import (
     CartNotFoundError,
     CartValidationError,
@@ -126,7 +126,7 @@ def list_orders_endpoint(
     user: UserORM = Depends(get_authenticated_user),
     db: Session = Depends(get_db),
 ):
-    return cart_service.list_orders(db, user.id)
+    return cart_query_service.list_orders(db, user.id)
 
 
 @router.get("/orders/{order_id}", response_model=OrderResponse)
@@ -136,6 +136,6 @@ def get_order_endpoint(
     db: Session = Depends(get_db),
 ):
     try:
-        return cart_service.get_order(db, user.id, order_id)
+        return cart_query_service.get_order(db, user.id, order_id)
     except CartNotFoundError as exc:
         _raise_cart_error(exc)
