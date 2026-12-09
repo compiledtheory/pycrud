@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Depends, HTTPException, status
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Path, status
 from sqlalchemy.orm import Session
 
 from app.REST.data.database import get_db
@@ -15,6 +15,8 @@ from app.cart.service.cart_errors import (
     InsufficientStockError,
     ProductNotFoundError,
 )
+from app.cart.service.complete_order_command import CompleteOrderCommand
+from app.cart.service.complete_order_handler import handle_complete_order
 from app.cart.service.confirm_cart_command import ConfirmCartCommand
 from app.cart.service.confirm_cart_handler import handle_confirm_cart
 from app.identity.model.user_orm import UserORM
@@ -138,4 +140,31 @@ def get_order_endpoint(
     try:
         return cart_query_service.get_order(db, user.id, order_id)
     except CartNotFoundError as exc:
+        _raise_cart_error(exc)
+
+
+@router.post(
+    "/orders/{order_id}/complete",
+    response_model=OrderResponse,
+    status_code=status.HTTP_200_OK,
+)
+def complete_order_endpoint(
+    order_id: int = Path(..., gt=0),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+    user: UserORM = Depends(get_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    command = CompleteOrderCommand(
+        user_id=user.id,
+        order_id=order_id,
+        idempotency_key=idempotency_key,
+        completed_by=user.email,
+        source="API",
+        notify_email=True,
+        notify_push=True,
+        note="Zamówienie zakończone przez użytkownika.",
+    )
+    try:
+        return handle_complete_order(db, command)
+    except (CartNotFoundError, CartValidationError) as exc:
         _raise_cart_error(exc)
