@@ -10,15 +10,3 @@ CREATE TABLE IF NOT EXISTS notifications (
     idempotency_key VARCHAR UNIQUE NOT NULL
 );
 
-ALTER TABLE notifications
-    ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR;
-
-UPDATE notifications
-SET idempotency_key = 'notif_' || gen_random_uuid()::text
-WHERE idempotency_key IS NULL;
-
-ALTER TABLE notifications
-    ALTER COLUMN idempotency_key SET NOT NULL;
-
-CREATE UNIQUE INDEX IF NOT EXISTS notifications_idempotency_key_key
-    ON notifications (idempotency_key);

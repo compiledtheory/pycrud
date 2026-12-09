@@ -4,6 +4,10 @@ from app.REST.web.router import product_router
 from app.notifications.docs_app import notifications_docs_app
 from app.REST.docs_app import product_docs_app
 from app.notifications.web.router import router as notifications_router
+from app.identity.web.router import router as identity_router
+from app.identity.docs_app import identity_docs_app
+from app.cart.web.router import router as cart_router
+from app.cart.docs_app import cart_docs_app
 
 from contextlib import asynccontextmanager
 from threading import Thread
@@ -22,9 +26,13 @@ app = FastAPI(
 
 app.include_router(product_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
+app.include_router(identity_router, prefix="/api/v1")
+app.include_router(cart_router, prefix="/api/v1")
 
 app.mount("/product-docs", product_docs_app)
 app.mount("/notifications-docs", notifications_docs_app)
+app.mount("/identity-docs", identity_docs_app)
+app.mount("/cart-docs", cart_docs_app)
 
 
 if __name__ == "__main__":

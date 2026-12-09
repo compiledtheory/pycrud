@@ -6,17 +6,6 @@ CREATE TABLE IF NOT EXISTS category(
     CONSTRAINT category_price_range_valid CHECK (min_price >= 0 AND max_price >= min_price)
 );
 
-ALTER TABLE category ADD COLUMN IF NOT EXISTS min_price NUMERIC(10, 2);
-ALTER TABLE category ADD COLUMN IF NOT EXISTS max_price NUMERIC(10, 2);
-UPDATE category
-SET min_price = CASE name WHEN 'Furniture' THEN 50.00 ELSE 10.00 END
-WHERE min_price IS NULL;
-UPDATE category
-SET max_price = CASE name WHEN 'Furniture' THEN 2500.00 ELSE 5000.00 END
-WHERE max_price IS NULL;
-ALTER TABLE category ALTER COLUMN min_price SET NOT NULL;
-ALTER TABLE category ALTER COLUMN max_price SET NOT NULL;
-
 INSERT INTO category(name, min_price, max_price) VALUES
     ('Electronics', 10.00, 5000.00),
     ('Furniture', 50.00, 2500.00)
