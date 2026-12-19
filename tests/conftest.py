@@ -3,8 +3,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.REST.data.database import SessionLocal, engine, get_db
-import main
-from main import app
+from app import main
+from app.main import app
 from app.REST.model.products.product_history_orm import ProductHistoryORM
 from app.REST.model.products.product_orm import ProductORM
 
